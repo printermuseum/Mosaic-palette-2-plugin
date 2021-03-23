@@ -7,6 +7,7 @@ import os
 import sys
 import requests
 from io import open ## for Python 2 & 3
+from . import CanvasComm
 
 try:
     from ruamel.yaml import YAML
@@ -35,7 +36,6 @@ class Omega():
         self._plugin_manager = plugin._plugin_manager
         self._identifier = plugin._identifier
         self._settings = plugin._settings
-
         self.ports = []
         self.ledThread = None
         self.isHubS = False
@@ -48,6 +48,7 @@ class Omega():
         # Tries to automatically connect to palette first
         if self._settings.get(["autoconnect"]):
             self.startConnectionThread()
+        self.canvas_comm = CanvasComm.CanvasComm(plugin)
 
     def checkIfMosaicHub(self):
         return os.path.isdir(constants.TURQUOISE_PATH)
@@ -203,6 +204,8 @@ class Omega():
                     self._settings.save(force=True)
                     self.updateUIAll()
                     raise Exception(constants.P2_CONNECTION["HEARTBEAT_CONNECT_FAILURE"])
+                else:
+                    self.canvas_comm.send_message('palette 2 connected')
             else:
                 self.updateUIAll()
                 raise Exception(constants.P2_CONNECTION["NO_SERIAL_PORTS_FOUND"])
@@ -746,6 +749,7 @@ class Omega():
         self._logger.info("Disconnecting from Palette 2")
         self.resetOmega()
         self.updateUIAll()
+        self.canvas_comm.send_message('palette 2 disconnected')
 
     def initializePrintVariables(self):
         self._logger.info("PRINT STARTED P2")
