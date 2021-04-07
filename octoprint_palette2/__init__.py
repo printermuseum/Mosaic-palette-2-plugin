@@ -12,6 +12,30 @@ from . import Omega
 from subprocess import call
 
 
+class P2PluginVersionChecker:
+    def __init__(self):
+        pass
+
+    def get_latest(self, target, check, full_data=False, online=True):
+        resp = requests.get(constants.GET_RELEASES_URL)
+        version_data = resp.json()
+        latest_version_info = version_data[0]
+        version = latest_version_info['name']
+        current_version = check.get("current")
+        information = dict(
+            local=dict(
+                name=current_version,
+                value=current_version,
+            ),
+            remote=dict(
+                name=version,
+                value=version
+            )
+        )
+        needs_update = LooseVersion(current_version) < LooseVersion(version)
+        return information, not needs_update
+
+
 class P2Plugin(octoprint.plugin.StartupPlugin,
                octoprint.plugin.TemplatePlugin,
                octoprint.plugin.SettingsPlugin,
@@ -224,27 +248,6 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
             )
         )
 
-    def get_latest(self, target, check, full_data=False, online=True):
-        resp = requests.get(constants.LATEST_VERSION_URL)
-        version_data = resp.json()
-        version = version_data[0]["name"]
-        current_version = check.get("current")
-        information = dict(
-            local=dict(
-                name=current_version,
-                value=current_version,
-            ),
-            remote=dict(
-                name=version,
-                value=version
-            )
-        )
-        self._logger.info("current version: %s" % current_version)
-        self._logger.info("remote version: %s" % version)
-        needs_update = LooseVersion(current_version) < LooseVersion(version)
-        self._logger.info("needs update: %s" % needs_update)
-        return information, not needs_update
-
     def get_update_information(self):
         # Define the configuration for your plugin to use with the Software Update
         # Plugin here. See https://github.com/foosel/OctoPrint/wiki/Plugin:-Software-Update
@@ -255,11 +258,8 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
                 displayVersion=self._plugin_version,
                 current=self._plugin_version,
                 type="python_checker",
-                python_checker=self,
-                command="/home/pi/test-version.sh",
-
-                # update method: pip
-                pip=constants.PLUGIN_UPDATE_URL,
+                python_checker=P2PluginVersionChecker(),
+                pip=constants.RELEASE_ZIP_URL
             )
         )
 
