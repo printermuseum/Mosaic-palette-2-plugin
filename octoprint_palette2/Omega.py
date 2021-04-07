@@ -205,7 +205,9 @@ class Omega():
                     self.updateUIAll()
                     raise Exception(constants.P2_CONNECTION["HEARTBEAT_CONNECT_FAILURE"])
                 else:
-                    self.canvas_comm.send_message('palette 2 connected')
+                    self.canvas_comm.send_message({ 'connection': 'palette 2 connected',
+                                                    'port': self._settings.get(["selectedPort"])
+                                                    })
             else:
                 self.updateUIAll()
                 raise Exception(constants.P2_CONNECTION["NO_SERIAL_PORTS_FOUND"])
@@ -749,7 +751,7 @@ class Omega():
         self._logger.info("Disconnecting from Palette 2")
         self.resetOmega()
         self.updateUIAll()
-        self.canvas_comm.send_message('palette 2 disconnected')
+        self.canvas_comm.send_message({'connection': 'palette 2 disconnected'})
 
     def initializePrintVariables(self):
         self._logger.info("PRINT STARTED P2")
