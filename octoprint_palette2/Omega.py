@@ -97,7 +97,7 @@ class Omega():
             hub_data = open(hub_file_path, "r")
             hub_yaml = yaml.load(hub_data)
             hub_data.close()
-            if 'canvas-hub' in hub_yaml:
+            if 'canvas-hub' in hub_yaml and 'device' in hub_yaml["canvas-hub"]:
                 model = hub_yaml["canvas-hub"]["device"]["model"]
                 if model == 'mosaic-s':
                     return True
