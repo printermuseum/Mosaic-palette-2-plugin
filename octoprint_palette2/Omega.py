@@ -28,7 +28,7 @@ except ImportError:
 from . import constants
 
 def getLog(msg, module='palette-2'):
-    return '{ "msg": "' + msg + '", "module": "' + module +'" }'
+    return '{ "msg": "' + str(msg) + '", "module": "' + str(module) +'" }'
 
 class Omega():
     def __init__(self, plugin):
