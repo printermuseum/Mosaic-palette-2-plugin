@@ -7,8 +7,8 @@ HTTP = {
 
 # SOFTWARE UPDATE
 GITLAB_PROJECT_ID = 3597555
-LATEST_VERSION_URL = "https://gitlab.com/api/v4/projects/%s/releases" % GITLAB_PROJECT_ID
-PLUGIN_UPDATE_URL = "https://gitlab.com/mosaic-mfg/palette-2-plugin/-/archive/master/palette-2-plugin-master.zip"
+GET_RELEASES_URL = "https://gitlab.com/api/v4/projects/%s/releases" % GITLAB_PROJECT_ID
+RELEASE_ZIP_URL = "https://gitlab.com/mosaic-mfg/palette-2-plugin/-/archive/{target}/palette-2-plugin-{target}.zip"
 
 # PYTHON 3 COMPATIBILITY MOSAIC PLUGINS
 MOSAIC_PYTHON_3_PLUGINS = [

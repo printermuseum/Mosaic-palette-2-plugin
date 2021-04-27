@@ -10,6 +10,33 @@ from distutils.version import LooseVersion
 from . import constants
 from . import Omega
 from subprocess import call
+import logging
+
+def getLog(msg, module='init palette-2'):
+    return '{ "msg": "' + msg + '", "module": "' + module +'" }'
+
+class P2PluginVersionChecker:
+    def __init__(self):
+        pass
+
+    def get_latest(self, target, check, full_data=False, online=True):
+        resp = requests.get(constants.GET_RELEASES_URL)
+        version_data = resp.json()
+        latest_version_info = version_data[0]
+        version = latest_version_info['name']
+        current_version = check.get("current")
+        information = dict(
+            local=dict(
+                name=current_version,
+                value=current_version,
+            ),
+            remote=dict(
+                name=version,
+                value=version
+            )
+        )
+        needs_update = LooseVersion(current_version) < LooseVersion(version)
+        return information, not needs_update
 
 
 class P2Plugin(octoprint.plugin.StartupPlugin,
@@ -26,7 +53,10 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
         return None
 
     def on_after_startup(self):
-        self._logger.info("%s Plugin STARTED" % self._plugin_info)
+        mosaic_log = os.path.join(self._settings.getBaseFolder('logs'), 'mosaic.log')
+        self.logger = self._setup_logger("palette-2", mosaic_log)
+        self.logger.info(getLog('---------- Starting Palette 2 Plugin ----------'))
+        self.logger.info(getLog("%s Plugin STARTED" % self._plugin_info))
         if os.path.isdir("/home/pi/OctoPrint/venv/lib/python2.7/site-packages/Canvas-0.1.0-py2.7.egg-info/") and os.path.isdir("/home/pi/.mosaicdata/turquoise/"):
             call(["sudo rm -rf /home/pi/OctoPrint/venv/lib/python2.7/site-packages/Canvas-0.1.0-py2.7.egg-info/"], shell=True)
             call(["sudo chown -R pi:pi /home/pi/OctoPrint/venv/lib/python2.7/site-packages/"], shell=True)
@@ -92,7 +122,7 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
         )
 
     def on_api_command(self, command, payload):
-        self._logger.info("Got a command: '%s'" % command)
+        self.logger.info(getLog("Got a command: '%s'" % command))
         try:
             data = None
             if command == "connectOmega":
@@ -142,7 +172,7 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
             return flask.jsonify(response=response, data=data, status=constants.HTTP["SUCCESS"]), constants.HTTP["SUCCESS"]
         except Exception as e:
             error = str(e)
-            self._logger.info("Exception message: %s" % str(e))
+            self.logger.error(getLog("Exception message: %s" % str(e)))
             return flask.jsonify(error=error, status=constants.HTTP["FAILURE"]), constants.HTTP["FAILURE"]
 
     def on_event(self, event, payload):
@@ -174,11 +204,11 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
                     self.palette.actualPrintStarted = False
                     self.palette.updateUI({"command": "actualPrintStarted", "data": self.palette.actualPrintStarted})
                     if not self.palette.cancelFromP2:
-                        self._logger.info("Cancelling print from Hub")
+                        self.logger.info(getLog("Cancelling print from Hub"))
                         self.palette.cancelFromHub = True
                         self.palette.cancel()
                     else:
-                        self._logger.info("Cancel already done from P2.")
+                        self.logger.info(getLog("Cancel already done from P2."))
             elif "FileAdded" in event:
                 self.palette.getAllMCFFilenames()
             elif "FileRemoved" in event:
@@ -195,7 +225,7 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
                 else:
                     self.palette.stopConnectionThread()
         except Exception as e:
-            self._logger.info(e)
+            self.logger.error(getLog(e))
 
     def on_shutdown(self):
         self.palette.shutdown()
@@ -224,27 +254,6 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
             )
         )
 
-    def get_latest(self, target, check, full_data=False, online=True):
-        resp = requests.get(constants.LATEST_VERSION_URL)
-        version_data = resp.json()
-        version = version_data[0]["name"]
-        current_version = check.get("current")
-        information = dict(
-            local=dict(
-                name=current_version,
-                value=current_version,
-            ),
-            remote=dict(
-                name=version,
-                value=version
-            )
-        )
-        self._logger.info("current version: %s" % current_version)
-        self._logger.info("remote version: %s" % version)
-        needs_update = LooseVersion(current_version) < LooseVersion(version)
-        self._logger.info("needs update: %s" % needs_update)
-        return information, not needs_update
-
     def get_update_information(self):
         # Define the configuration for your plugin to use with the Software Update
         # Plugin here. See https://github.com/foosel/OctoPrint/wiki/Plugin:-Software-Update
@@ -255,13 +264,22 @@ class P2Plugin(octoprint.plugin.StartupPlugin,
                 displayVersion=self._plugin_version,
                 current=self._plugin_version,
                 type="python_checker",
-                python_checker=self,
-                command="/home/pi/test-version.sh",
-
-                # update method: pip
-                pip=constants.PLUGIN_UPDATE_URL,
+                python_checker=P2PluginVersionChecker(),
+                pip=constants.RELEASE_ZIP_URL
             )
         )
+
+    def _setup_logger(self, name, log_file, level=logging.DEBUG):
+        formatter = logging.Formatter(
+            fmt='{ "product": "canvas-hub", "datetime": "%(asctime)s.%(msecs)03dZ", "plugin": "%('
+                'name)s", '
+                '"type": "%(levelname)s", "details": %(message)s }', datefmt='%Y-%m-%dT%H:%M:%S')
+        handler = logging.FileHandler(log_file)
+        handler.setFormatter(formatter)
+        logger = logging.getLogger(name)
+        logger.setLevel(level)
+        logger.addHandler(handler)
+        return logger
 
 
 __plugin_name__ = "Palette 2"
