@@ -662,8 +662,13 @@ function OmegaViewModel(parameters) {
   };
 
   self.onEventPrintStarted = payload => {
-    if (payload.name.includes(".mcf.gcode") && self.connected()) {
-      Palette2UI.loadingOverlay(true, "heartbeat");
+    if (payload.name.includes(".mcf.gcode")) {
+      Palette2UI.loadingOverlay(false,"heartbeat");
+      if (self.connected) {
+        Palette2UI.loadingOverlay(false);
+      } else {
+        self.connectOmega();
+      }
     }
   };
 
